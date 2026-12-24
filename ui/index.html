@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CozyDesk</title>
+<style>
+  :root {
+    --bg: #100E18;
+    --surface: #171422;
+    --surface-2: #1E1A2C;
+    --border: #2B243B;
+    --accent: #A78BFA;
+    --accent-hover: #BEA7FF;
+    --accent-dim: rgba(167, 139, 250, 0.14);
+    --text: #F4F1FC;
+    --muted: #938AA8;
+    --dim: #675F7A;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+
+  .app {
+    display: grid;
+    grid-template-rows: 52px 1fr 48px;
+    height: 100%;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px 0 20px;
+    border-bottom: 1px solid #221C30;
+    cursor: grab;
+  }
+  header:active { cursor: grabbing; }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .brand-mark {
+    width: 8px;
+    height: 20px;
+    border-radius: 4px;
+    background: var(--accent);
+  }
+  .brand h1 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .brand .sep { color: #3E3552; }
+  .brand span.sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .win-controls {
+    display: flex;
+    gap: 4px;
+  }
+  .win-btn {
+    width: 30px;
+    height: 28px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .win-btn:hover { background: var(--surface-2); color: var(--text); }
+  .win-btn.close:hover { background: #3D1E2E; color: #FF8DA6; }
+
+  /* Body */
+  main {
+    display: grid;
+    grid-template-columns: 278px 1fr;
+    gap: 16px;
+    padding: 14px 20px 10px;
+    min-height: 0;
+  }
+
+  .section-label {
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    color: var(--accent);
+    margin-bottom: 7px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 12px;
+  }
+
+  .left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    border: 1px solid #302844;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .chip:hover {
+    border-color: #6B53A3;
+    background: #27203A;
+  }
+  .chip.active {
+    background: var(--accent);
+    color: #100E18;
+    border-color: var(--accent);
+  }
+
+  /* Live mini preview screen */
+  .preview-wrap {
+    position: relative;
+    height: 76px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: radial-gradient(circle at 25% 25%, #272042, #12101C 72%);
+  }
+  .preview-wrap canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .preview-tint {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .preview-label {
+    position: absolute;
+    left: 9px;
+    bottom: 6px;
+    font-family: Consolas, monospace;
+    font-size: 10px;
+    color: rgba(244, 241, 252, 0.65);
+    pointer-events: none;
+  }
+
+  /* Sliders */
+  .sliders-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: calc(100% - 20px);
+    padding: 13px 15px;
+  }
+
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .slider-head .val {
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 11.5px;
+    color: var(--accent);
+    background: var(--accent-dim);
+    padding: 1px 6px;
+    border-radius: 5px;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 5px;
+    border-radius: 3px;
+    background: #261F36;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #F4F1FC;
+    border: 2.5px solid var(--accent);
+    transition: transform 0.1s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.14);
+  }
+
+  /* Footer */
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    border-top: 1px solid #221C30;
+  }
+  .hint {
+    font-size: 11px;
+    color: var(--dim);
+  }
+  .primary-btn {
+    border: 0;
+    background: var(--accent);
+    color: #100E18;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 15px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .primary-btn:hover { background: var(--accent-hover); }
+  .primary-btn:active { transform: scale(0.97); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header id="dragBar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <h1>CozyDesk</h1>
+      <span class="sep">·</span>
+      <span class="sub" id="t-subtitle">desktop visuals, snow &amp; screen dimmer</span>
+    </div>
+    <div class="win-controls">
+      <button class="win-btn" id="btnMin" title="Hide to tray">—</button>
+      <button class="win-btn close" id="btnClose" title="Exit">✕</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="left-col">
+      <div>
+        <div class="section-label" id="t-presets">PRESETS</div>
+        <div class="card">
+          <div class="chips" id="presetChips">
+            <button class="chip" data-preset="winter">Winter</button>
+            <button class="chip" data-preset="night">Night</button>
+            <button class="chip" data-preset="rain">Rain</button>
+            <button class="chip" data-preset="sakura">Sakura</button>
+            <button class="chip" data-preset="reset">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label" id="t-effect">EFFECT</div>
+        <div class="card">
+          <div class="chips" id="effectChips">
+            <button class="chip" data-effect="none">Off</button>
+            <button class="chip active" data-effect="snow">Snow</button>
+            <button class="chip" data-effect="rain">Rain</button>
+            <button class="chip" data-effect="sakura">Sakura</button>
+            <button class="chip" data-effect="fireflies">Fireflies</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-wrap">
+        <canvas id="previewCanvas" width="278" height="76"></canvas>
+        <div class="preview-tint" id="previewDim"></div>
+        <div class="preview-tint" id="previewWarm"></div>
+        <div class="preview-label" id="t-preview">live preview</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label" id="t-controls">CONTROLS</div>
+      <div class="card sliders-card">
+        <div class="slider-row">
+          <div class="slider-head"><span id="t-amount">Particle amount</span><span class="val" id="valAmount">65</span></div>
+          <input type="range" id="amount" min="0" max="160" value="65" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span id="t-speed">Speed</span><span class="val" id="valSpeed">1.0×</span></div>
+          <input type="range" id="speed" min="0.3" max="2.5" step="0.05" value="1.0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span id="t-dimmer">Screen dimmer</span><span class="val" id="valDimmer">0%</span></div>
+          <input type="range" id="dimmer" min="0" max="85" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span id="t-warmth">Warm night tint</span><span class="val" id="valWarmth">0%</span></div>
+          <input type="range" id="warmth" min="0" max="55" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span id="t-vignette">Edge vignette</span><span class="val" id="valVignette">15%</span></div>
+          <input type="range" id="vignette" min="0" max="75" value="15" />
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span class="hint" id="t-hint">overlay is 100% click-through</span>
+    <button class="primary-btn" id="btnHide">Hide to tray</button>
+  </footer>
+</div>
+
+<script>
+  const state = {
+    effect: "snow",
+    amount: 65,
+    speed: 1.0,
+    dimmer: 0,
+    warmth: 0,
+    vignette: 15
+  };
+
+  const presets = {
+    winter: { effect: "snow", amount: 85, speed: 0.95, dimmer: 8, warmth: 0, vignette: 22 },
+    night:  { effect: "fireflies", amount: 28, speed: 0.7, dimmer: 42, warmth: 26, vignette: 40 },
+    rain:   { effect: "rain", amount: 110, speed: 1.2, dimmer: 18, warmth: 0, vignette: 30 },
+    sakura: { effect: "sakura", amount: 45, speed: 0.9, dimmer: 0, warmth: 8, vignette: 14 },
+    reset:  { effect: "none", amount: 0, speed: 1.0, dimmer: 0, warmth: 0, vignette: 0 }
+  };
+
+  function post(obj) {
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(JSON.stringify(obj));
+    }
+  }
+
+  function applyLocale(isRu) {
+    if (!isRu) return;
+    document.getElementById("t-subtitle").textContent = "визуал, снег и яркость для рабочего стола";
+    document.getElementById("t-presets").textContent = "ПРЕСЕТЫ";
+    document.getElementById("t-effect").textContent = "ЭФФЕКТ";
+    document.getElementById("t-controls").textContent = "НАСТРОЙКИ";
+    document.getElementById("t-preview").textContent = "превью";
+    document.getElementById("t-amount").textContent = "Количество частиц";
+    document.getElementById("t-speed").textContent = "Скорость";
+    document.getElementById("t-dimmer").textContent = "Затемнение экрана";
+    document.getElementById("t-warmth").textContent = "Тёплый ночной фильтр";
+    document.getElementById("t-vignette").textContent = "Виньетка по краям";
+    document.getElementById("t-hint").textContent = "эффекты не мешают кликать по окнам";
+    document.getElementById("btnHide").textContent = "Свернуть в трей";
+
+    const pMap = { winter: "Зима", night: "Ночь", rain: "Дождь", sakura: "Сакура", reset: "Сброс" };
+    document.querySelectorAll("#presetChips .chip").forEach(b => b.textContent = pMap[b.dataset.preset]);
+    const eMap = { none: "Выкл", snow: "Снег", rain: "Дождь", sakura: "Сакура", fireflies: "Светлячки" };
+    document.querySelectorAll("#effectChips .chip").forEach(b => b.textContent = eMap[b.dataset.effect]);
+  }
+
+  function updateSliderTrack(el) {
+    const min = parseFloat(el.min), max = parseFloat(el.max), val = parseFloat(el.value);
+    const pct = ((val - min) / (max - min)) * 100;
+    el.style.background = `linear-gradient(to right, #A78BFA ${pct}%, #261F36 ${pct}%)`;
+  }
+
+  function renderUI() {
+    document.getElementById("amount").value = state.amount;
+    document.getElementById("speed").value = state.speed;
+    document.getElementById("dimmer").value = state.dimmer;
+    document.getElementById("warmth").value = state.warmth;
+    document.getElementById("vignette").value = state.vignette;
+
+    document.getElementById("valAmount").textContent = state.amount;
+    document.getElementById("valSpeed").textContent = state.speed.toFixed(1) + "×";
+    document.getElementById("valDimmer").textContent = Math.round(state.dimmer) + "%";
+    document.getElementById("valWarmth").textContent = Math.round(state.warmth) + "%";
+    document.getElementById("valVignette").textContent = Math.round(state.vignette) + "%";
+
+    document.querySelectorAll("input[type=range]").forEach(updateSliderTrack);
+    document.querySelectorAll("#effectChips .chip").forEach(b => {
+      b.classList.toggle("active", b.dataset.effect === state.effect);
+    });
+
+    document.getElementById("previewDim").style.background = `rgba(0,0,0,${state.dimmer / 100})`;
+    document.getElementById("previewWarm").style.background = `rgba(255,150,46,${state.warmth / 100})`;
+  }
+
+  function emit() {
+    renderUI();
+    post({ type: "settings", data: state });
+  }
+
+  document.querySelectorAll("input[type=range]").forEach(el => {
+    el.addEventListener("input", () => {
+      state[el.id] = parseFloat(el.value);
+      emit();
+    });
+  });
+
+  document.querySelectorAll("#effectChips .chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.effect = btn.dataset.effect;
+      if (state.effect !== "none" && state.amount < 10) state.amount = 55;
+      emit();
+    });
+  });
+
+  document.querySelectorAll("#presetChips .chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      Object.assign(state, presets[btn.dataset.preset]);
+      emit();
+    });
+  });
+
+  document.getElementById("btnMin").addEventListener("click", () => post({ type: "hide" }));
+  document.getElementById("btnHide").addEventListener("click", () => post({ type: "hide" }));
+  document.getElementById("btnClose").addEventListener("click", () => post({ type: "exit" }));
+  document.getElementById("dragBar").addEventListener("mousedown", e => {
+    if (e.target.closest("button")) return;
+    post({ type: "drag" });
+  });
+
+  // Receive locale / preset updates from C#
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.addEventListener("message", ev => {
+      const msg = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
+      if (msg.type === "init") {
+        applyLocale(msg.isRussian);
+        emit();
+      } else if (msg.type === "preset" && presets[msg.name]) {
+        Object.assign(state, presets[msg.name]);
+        emit();
+      }
+    });
+  }
+
+  // Mini live preview canvas
+  const canvas = document.getElementById("previewCanvas");
+  const ctx = canvas.getContext("2d");
+  const dots = Array.from({ length: 40 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    s: 1 + Math.random() * 1.4,
+    p: Math.random() * 6.28
+  }));
+
+  function tick(t) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (state.effect !== "none") {
+      const count = Math.min(dots.length, Math.round((state.amount / 160) * dots.length));
+      for (let i = 0; i < count; i++) {
+        const d = dots[i];
+        if (state.effect === "snow") {
+          d.y += (0.4 + d.s * 0.25) * state.speed;
+          d.x += Math.sin(t / 700 + d.p) * 0.35;
+          ctx.fillStyle = "rgba(245,248,255,0.75)";
+          ctx.beginPath(); ctx.arc(d.x, d.y, d.s, 0, Math.PI * 2); ctx.fill();
+        } else if (state.effect === "rain") {
+          d.y += 4.2 * state.speed; d.x -= 1.2 * state.speed;
+          ctx.strokeStyle = "rgba(175,210,255,0.55)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3, d.y + 8); ctx.stroke();
+        } else if (state.effect === "sakura") {
+          d.y += 0.65 * state.speed; d.x += 0.4 * state.speed;
+          ctx.fillStyle = "rgba(255,180,208,0.8)";
+          ctx.beginPath(); ctx.ellipse(d.x, d.y, d.s * 1.4, d.s * 0.8, t / 400 + d.p, 0, Math.PI * 2); ctx.fill();
+        } else if (state.effect === "fireflies") {
+          d.x += Math.sin(t / 900 + d.p) * 0.35;
+          d.y += Math.cos(t / 1000 + d.p) * 0.25;
+          const a = 0.25 + 0.6 * (0.5 + 0.5 * Math.sin(t / 350 + d.p));
+          ctx.fillStyle = `rgba(255,232,145,${a})`;
+          ctx.beginPath(); ctx.arc(d.x, d.y, d.s * 1.2, 0, Math.PI * 2); ctx.fill();
+        }
+        if (d.y > canvas.height + 10) { d.y = -6; d.x = Math.random() * canvas.width; }
+        if (d.x < -10) d.x = canvas.width + 6;
+        if (d.x > canvas.width + 10) d.x = -6;
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  renderUI();
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>
